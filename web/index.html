@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Trading Diary</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/trading/static/styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3"></script>
+  </head>
+  <body>
+    <div class="page">
+      <header class="header">
+        <div>
+          <div class="eyebrow">Trading Diary</div>
+          <h1>Портфельная прибыль без шума</h1>
+          <p class="subtitle">
+            Чистая прибыль, оборот и комиссии. Тарифы и перенос позиции уже внутри расчета.
+          </p>
+        </div>
+        <div class="status" id="status">
+          <span class="spinner" id="spinner" aria-hidden="true"></span>
+          <span id="status-text">Введите токен, чтобы загрузить данные</span>
+        </div>
+      </header>
+
+      <section class="token-section">
+        <div class="token-card">
+          <div class="label">T-Invest API token</div>
+          <div class="token-row">
+            <input id="token-input" placeholder="Вставьте token" type="password" />
+            <button id="token-save">Загрузить</button>
+          </div>
+          <div class="token-row">
+            <select id="account-select">
+              <option value="">Счет (авто)</option>
+            </select>
+            <button id="account-refresh">Счета</button>
+          </div>
+          <div class="token-hint">
+            Токен хранится только в вашем браузере (localStorage). Нажмите «Счета», чтобы подгрузить список.
+          </div>
+        </div>
+      </section>
+
+      <nav class="tabs">
+        <button class="tab-btn active" data-tab="journal">Журнал сделок</button>
+        <button class="tab-btn" data-tab="transfers">Пополнения</button>
+        <button class="tab-btn" data-tab="trading">Торговля</button>
+        <button class="tab-btn" data-tab="sandbox">Песочница</button>
+      </nav>
+
+      <section class="tab-panel active" id="tab-journal">
+      <section class="cards">
+        <div class="card">
+          <div class="label">Чистая прибыль</div>
+          <div class="value" id="metric-profit">—</div>
+        </div>
+        <div class="card">
+          <div class="label">Оборот</div>
+          <div class="value" id="metric-turnover">—</div>
+        </div>
+        <div class="card">
+          <div class="label">Комиссия</div>
+          <div class="value" id="metric-commission">—</div>
+        </div>
+      </section>
+
+      <section class="chart-block">
+        <div class="chart-header">
+          <h2>Динамика за все время</h2>
+          <div class="range-controls">
+            <button class="range-btn" data-range="all">Все время</button>
+            <button class="range-btn" data-range="today">Сегодня</button>
+            <button class="range-btn" data-range="week">Неделя</button>
+            <button class="range-btn" data-range="month">Месяц</button>
+            <button class="range-btn" data-range="3m">3 месяца</button>
+            <button class="range-btn" data-range="6m">6 месяцев</button>
+            <button class="range-btn" data-range="year">Год</button>
+            <button class="range-btn" data-range="ytd">С начала года</button>
+          </div>
+        </div>
+        <div class="chart-controls">
+          <button class="metric-btn active" data-metric="profit">Прибыль</button>
+          <button class="metric-btn" data-metric="turnover">Оборот</button>
+          <button class="metric-btn" data-metric="commission">Комиссия</button>
+        </div>
+        <div class="calendar-row">
+          <label>От: <input type="date" id="date-from" /></label>
+          <label>До: <input type="date" id="date-to" /></label>
+          <button id="date-apply">Показать</button>
+        </div>
+        <canvas id="chart" height="130"></canvas>
+      </section>
+
+      <section class="deals">
+        <div class="deals-header">
+          <h2>Сделки</h2>
+          <input id="deal-search" placeholder="Поиск по инструменту" />
+        </div>
+        <div class="deals-table">
+          <div class="deals-row deals-head">
+          <div>Время</div>
+          <div>Инструмент</div>
+          <div>Длительность</div>
+          <div>PnL ₽</div>
+          <div>PnL %</div>
+          <div>Комиссия</div>
+          <div>Оборот</div>
+          <div>Long/Short</div>
+          </div>
+          <div id="deal-list"></div>
+        </div>
+      </section>
+      </section>
+
+      <section class="tab-panel" id="tab-transfers">
+        <section class="cards">
+          <div class="card">
+            <div class="label">Вводы</div>
+            <div class="value" id="transfer-in">—</div>
+          </div>
+          <div class="card">
+            <div class="label">Выводы</div>
+            <div class="value" id="transfer-out">—</div>
+          </div>
+          <div class="card">
+            <div class="label">Разница</div>
+            <div class="value" id="transfer-diff">—</div>
+          </div>
+        </section>
+
+        <section class="deals">
+          <div class="deals-header">
+            <h2>История пополнений/выводов</h2>
+          </div>
+          <div class="deals-table">
+            <div class="deals-row deals-head">
+              <div>Дата</div>
+              <div>Тип</div>
+              <div>Сумма</div>
+            </div>
+            <div id="transfer-list"></div>
+          </div>
+        </section>
+      </section>
+
+      <section class="tab-panel" id="tab-trading">
+        <section class="cards">
+          <div class="card">
+            <div class="label">Размер позиции</div>
+            <input id="position-size" class="input-control" placeholder="Например 10 000 ₽" />
+            <div class="token-hint">Задайте размер позиции, в которую роботы будут заходить.</div>
+          </div>
+        </section>
+
+        <section class="cards">
+          <div class="card">
+            <div class="label">Лимиты риска</div>
+            <div class="form-grid">
+              <div>
+                <div class="form-label">Макс. дневной убыток, ₽</div>
+                <input id="risk-daily-loss" class="input-control" placeholder="Например 5 000" />
+              </div>
+              <div>
+                <div class="form-label">Макс. сделок в день</div>
+                <input id="risk-max-trades" class="input-control" placeholder="Например 10" />
+              </div>
+            </div>
+            <button id="risk-save" class="model-btn">Сохранить лимиты</button>
+            <div class="token-hint">
+              Лимиты применяются на стороне робота. Данные сигналов берутся из T‑Invest API.
+            </div>
+          </div>
+        </section>
+
+        <section class="cards">
+          <div class="card">
+            <div class="label">Боевые настройки</div>
+            <div class="form-grid">
+              <div>
+                <div class="form-label">Токен (боевой)</div>
+                <input id="trade-token" class="input-control" placeholder="Вставьте боевой token" />
+              </div>
+              <div>
+                <div class="form-label">Тикеры (через запятую)</div>
+                <input id="trade-tickers" class="input-control" placeholder="SBER, GAZP, LKOH" />
+              </div>
+              <div>
+                <div class="form-label">Тип ордера</div>
+                <select id="trade-order-type" class="input-control">
+                  <option value="market">Market</option>
+                  <option value="limit">Limit</option>
+                </select>
+              </div>
+              <div>
+                <div class="form-label">Окно торговли (МСК)</div>
+                <div class="form-grid">
+                  <input id="trade-time-from" class="input-control" placeholder="10:00" />
+                  <input id="trade-time-to" class="input-control" placeholder="18:45" />
+                </div>
+              </div>
+              <div>
+                <div class="form-label">Модель</div>
+                <select id="trade-model" class="input-control">
+                  <option value="rsi_stoch">RSI + Стохастик</option>
+                  <option value="tape_robot">Робот в стакане</option>
+                  <option value="ml">ML‑модель</option>
+                </select>
+              </div>
+            </div>
+            <label class="checkbox-row">
+              <input type="checkbox" id="trade-ack" />
+              Я понимаю риски и запускаю бота на реальный рынок
+            </label>
+            <div class="token-row">
+              <button id="trade-save" class="model-btn">Сохранить</button>
+              <button id="trade-start" class="model-btn">Запустить</button>
+              <button id="trade-stop" class="model-btn" disabled>Остановить</button>
+            </div>
+            <div class="token-hint" id="trade-status">Боевой режим выключен.</div>
+          </div>
+        </section>
+
+        <section class="deals">
+          <div class="deals-header">
+            <h2>Модели торговли</h2>
+          </div>
+          <div class="models-grid">
+            <div class="model-card">
+              <div class="model-title">RSI + Стохастик</div>
+              <div class="model-desc">
+                Продаем, когда RSI и стохастик выше зоны перекупа. Покупаем, когда оба в зоне перепроданности.
+              </div>
+              <div class="model-meta">Источник сигналов: T‑Invest API</div>
+              <button class="model-btn">Включить</button>
+            </div>
+            <div class="model-card">
+              <div class="model-title">Робот в стакане</div>
+              <div class="model-desc">
+                Если робот совершает повторяющиеся сделки с фиксированным интервалом, входим по рынку в том же
+                направлении и выходим при отсутствии следующего импульса.
+              </div>
+              <div class="model-meta">Источник сигналов: T‑Invest API</div>
+              <button class="model-btn">Включить</button>
+            </div>
+            <div class="model-card">
+              <div class="model-title">ML‑модель (в разработке)</div>
+              <div class="model-desc">
+                Обученная модель прогнозирует точки входа/выхода на основе истории сделок и рынка.
+              </div>
+              <div class="model-meta">Источник сигналов: T‑Invest API</div>
+              <button class="model-btn" disabled>Скоро</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="deals">
+          <div class="deals-header">
+            <h2>Лог сигналов</h2>
+            <button id="signal-test" class="model-btn">Записать тестовый сигнал</button>
+          </div>
+          <div class="deals-table">
+            <div class="deals-row deals-head">
+              <div>Время</div>
+              <div>Модель</div>
+              <div>Инструмент</div>
+              <div>Действие</div>
+              <div>Статус</div>
+            </div>
+            <div id="signal-log"></div>
+          </div>
+        </section>
+      </section>
+
+      <section class="tab-panel" id="tab-sandbox">
+        <div class="tab-alert" id="sandbox-alert"></div>
+        <section class="cards">
+          <div class="card">
+            <div class="label">Как пользоваться песочницей</div>
+            <div class="sandbox-steps">
+              1. Вставьте sandbox‑токен (отдельный от боевого).
+              2. Нажмите «Счета» или «Открыть счет», затем выберите счет.
+              3. Укажите тикер, таймфрейм и диапазон дат.
+              4. Нажмите «Запустить прогон» — появится график PnL и сигналы в логе.
+            </div>
+            <div class="token-hint">
+              Песочница полностью изолирована от боевого счета. Sandbox‑токен не используется в реальной торговле.
+            </div>
+          </div>
+        </section>
+
+        <section class="deals">
+          <div class="deals-header">
+            <h2>Sandbox прогон</h2>
+          </div>
+          <div class="sandbox-grid">
+            <div class="model-card">
+            <div class="model-title">Sandbox токен</div>
+            <input id="sandbox-token" class="input-control" placeholder="Вставьте sandbox token" />
+            <div class="token-hint">Используется sandbox окружение T‑Invest API.</div>
+            <div class="form-grid">
+              <div>
+                <div class="form-label">Размер позиции</div>
+                <input id="sandbox-position-size" class="input-control" placeholder="Например 10 000 ₽" />
+              </div>
+            </div>
+            <div class="form-grid">
+                <div>
+                  <div class="form-label">Тикер</div>
+                  <input id="sandbox-ticker" class="input-control" placeholder="Например SBER" />
+                </div>
+                <div>
+                  <div class="form-label">Таймфрейм</div>
+                  <select id="sandbox-interval" class="input-control">
+                    <option value="CANDLE_INTERVAL_1_MIN">1m</option>
+                    <option value="CANDLE_INTERVAL_5_MIN">5m</option>
+                    <option value="CANDLE_INTERVAL_15_MIN">15m</option>
+                    <option value="CANDLE_INTERVAL_HOUR">1h</option>
+                    <option value="CANDLE_INTERVAL_DAY">1d</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-grid">
+                <div>
+                  <div class="form-label">От</div>
+                  <input id="sandbox-from" type="date" class="input-control" />
+                </div>
+                <div>
+                  <div class="form-label">До</div>
+                  <input id="sandbox-to" type="date" class="input-control" />
+                </div>
+              </div>
+              <div class="form-grid">
+                <div>
+                  <div class="form-label">Модель</div>
+                  <select id="sandbox-model" class="input-control">
+                    <option value="rsi_stoch">RSI + Стохастик</option>
+                    <option value="tape_robot">Робот в стакане</option>
+                    <option value="ml">ML‑модель</option>
+                  </select>
+                </div>
+              </div>
+              <label class="checkbox-row">
+                <input type="checkbox" id="sandbox-use-live-data" checked />
+                Использовать боевой токен для рыночных данных
+              </label>
+              <div class="token-row">
+                <select id="sandbox-account">
+                  <option value="">Sandbox счет</option>
+                </select>
+                <button id="sandbox-accounts" class="model-btn">Счета</button>
+              </div>
+              <div class="token-row">
+                <button id="sandbox-open" class="model-btn">Открыть счет</button>
+                <button id="sandbox-payin" class="model-btn">Пополнить</button>
+              </div>
+              <button id="sandbox-run" class="model-btn">Запустить прогон</button>
+            </div>
+            <div class="model-card">
+              <div class="model-title">Sandbox результат</div>
+              <div class="sandbox-legend">
+                <span class="legend-dot legend-equity"></span>
+                Equity (PnL, ₽)
+              </div>
+              <canvas id="sandbox-chart" height="260"></canvas>
+              <div class="token-hint" id="sandbox-status">Данные отсутствуют</div>
+            </div>
+          </div>
+        </section>
+      </section>
+    </div>
+
+    <dialog id="deal-modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <div class="modal-title" id="modal-title"></div>
+            <div class="modal-subtitle" id="modal-subtitle"></div>
+          </div>
+          <button id="modal-close">Закрыть</button>
+        </div>
+        <div class="trade-list" id="trade-list"></div>
+      </div>
+    </dialog>
+
+    <script src="/trading/static/app.js"></script>
+  </body>
+</html>

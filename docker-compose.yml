@@ -1,0 +1,7 @@
+services:
+  app:
+    build: .
+    ports:
+      - "5175:8000"
+    environment:
+      - TINVEST_SSL_VERIFY=false
